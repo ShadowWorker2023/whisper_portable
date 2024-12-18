@@ -22,8 +22,8 @@ reduced_noise = noisereduce.reduce_noise(
 # записываем
 wavfile.write(f'..\\tmp\\{fname}_reduced_noise.wav', rate, reduced_noise.reshape(orig_shape))
 # Транскрибируем
-command = f"..\\whisper.cpp_relesed\\main.exe -m D:\\models\\whisper\\ggml-medium.bin -f ..\\tmp\\{fname}_reduced_noise.wav -l ru -otxt"
-subprocess.call(command) #shell=True
+command = f"..\\whisper.cpp_relesed\\main.exe -m D:\\models\\whisper\\ggml-medium.bin -f ..\\tmp\\{fname}_reduced_noise.wav -l ru -otxt -t 4"
+subprocess.call(command)  # shell=True
 # переносим результат в папку OUT
 Path(f'..\\tmp\\{fname}_reduced_noise.wav.txt').rename(Path(f'..\\OUT\\{fname}.txt'))
 # удаляем временные файлы
