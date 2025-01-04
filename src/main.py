@@ -1,6 +1,6 @@
 from pathlib import Path
-import shutil
 import subprocess
+from datetime import datetime
 import ffmpeg
 from scipy.io import wavfile
 import numpy as np
@@ -9,9 +9,9 @@ import noisereduce
 RATE = 16000
 
 
-def convert_mp3_to_wav(fname: str):
-    # Конвертируем .mp3 в .wav
-    ffmpeg.input(Path(f'..\\IN\\{fname}.mp3')).output(f'..\\tmp\\{fname}.wav', acodec='pcm_s16le', ar=RATE).run()
+def convert_to_wav(fname: str, fextention: str):
+    # Конвертируем .mp3 а также другие типы файлов в .wav
+    ffmpeg.input(Path(f'..\\IN\\{fname}.{fextention}')).output(f'..\\tmp\\{fname}.wav', acodec='pcm_s16le', ar=RATE).run()
 
 
 def noise_reducing(fname: str) -> str:
@@ -32,19 +32,15 @@ def noise_reducing(fname: str) -> str:
 
 def main():
     for fpath in Path('..\\IN').glob('*.*'):
+        start = datetime.now()  # засечем время
         print(f'Обработка файла {fpath} начинается.')
         fname, fextension = str(fpath).split('\\')[-1].split('.')[-2], str(fpath).split('\\')[-1].split('.')[-1]
         # приводим файл к расширению .wav, копируем в папку \\tmp
-        if fextension == 'mp3':
-            convert_mp3_to_wav(fname)
-        elif fextension == 'wav':
-            try:
-                shutil.copy(fpath, Path(f'..\\tmp\\{fname}.{fextension}'))
-            except:
-                fname = fname + '_'
-                shutil.copy(fpath, Path(f'..\\tmp\\{fname}.{fextension}'))
-        else:
-            print(f'Файл {fpath} неизвестного типа {fextension}, должен быть .mp3 или .wav')
+        try:
+            convert_to_wav(fname, fextension)
+        except Exception as ex:
+            print(str(ex))
+            exit()
         # Уменьшаем уровень шума
         try:
             actual_fname = noise_reducing(fname)
@@ -52,7 +48,9 @@ def main():
             actual_fname = fname
         # Транскрибируем
         try:
-            command = f"..\\whisper.cpp_relesed\\main.exe -m D:\\models\\whisper\\ggml-medium.bin -f ..\\tmp\\{actual_fname}.wav -l ru -otxt -t 4 -of ..\\OUT\\{fname}"
+            whisper_path = '..\\whisper.cpp_relesed\\main.exe'
+            model = 'D:\\models\\whisper\\ggml-medium.bin'
+            command = f"{whisper_path} -m {model} -f ..\\tmp\\{actual_fname}.wav -l ru -otxt -t 4 -of ..\\OUT\\{fname}"
             subprocess.call(command, shell=True)  # shell=True
         except Exception as ex:
             print(str(ex))
@@ -60,6 +58,10 @@ def main():
             # удаляем временные файлы
             Path(f'..\\tmp\\{fname}_reduced_noise.wav').unlink()
             Path(f'..\\tmp\\{fname}.wav').unlink()
+        # посчитаем время обработки файла
+        end = datetime.now()
+        td = (end - start).total_seconds()
+        print(f" Обработка файла {fpath} моделью {model} заняла : {td:.01f} секунд")
 
 
 if __name__ == "__main__":
