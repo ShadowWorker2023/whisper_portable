@@ -1,6 +1,7 @@
 from pathlib import Path
 import subprocess
 from datetime import datetime
+import logging
 import ffmpeg
 from scipy.io import wavfile
 import numpy as np
@@ -33,19 +34,20 @@ def noise_reducing(fname: str) -> str:
 def main():
     for fpath in Path('..\\IN').glob('*.*'):
         start = datetime.now()  # засечем время
-        print(f'Обработка файла {fpath} начинается.')
+        logging.info(f'Обработка файла {fpath} начинается.')
         fname, fextension = str(fpath).split('\\')[-1].split('.')[-2], str(fpath).split('\\')[-1].split('.')[-1]
         # приводим файл к расширению .wav, копируем в папку \\tmp
         try:
             convert_to_wav(fname, fextension)
         except Exception as ex:
-            print(str(ex))
+            logging.exception(str(ex))
             exit()
         # Уменьшаем уровень шума
         try:
             actual_fname = noise_reducing(fname)
         except:
             actual_fname = fname
+            logging.info('Не удалось уменьшить уровень шума, работаем с оригинальным файлом.')
         # Транскрибируем
         try:
             whisper_path = '..\\whisper.cpp_relesed\\main.exe'
@@ -53,7 +55,7 @@ def main():
             command = f"{whisper_path} -m {model} -f ..\\tmp\\{actual_fname}.wav -l ru -otxt -t 4 -of ..\\OUT\\{fname}"
             subprocess.call(command, shell=True)  # shell=True
         except Exception as ex:
-            print(str(ex))
+            logging.exception(str(ex))
         finally:
             # удаляем временные файлы
             Path(f'..\\tmp\\{fname}_reduced_noise.wav').unlink()
@@ -61,8 +63,13 @@ def main():
         # посчитаем время обработки файла
         end = datetime.now()
         td = (end - start).total_seconds()
-        print(f" Обработка файла {fpath} моделью {model} заняла : {td:.01f} секунд")
+        logging.info(f" Обработка файла {fpath} моделью {model} заняла : {td:.01f} секунд")
+        # перемещаем обработанный файл
+        fpath.rename(f'..\\IN\\processed\\{str(fpath.name)}')
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO,
+                        handlers=[logging.FileHandler(f'..\\logs\\transcription_{str(datetime.today().strftime("%d.%m.%Y"))}.log', 'a', 'utf-8')],
+                        format='%(asctime)s-%(levelname)s-%(message)s')
     main()
