@@ -8,7 +8,7 @@ import numpy as np
 import noisereduce
 
 RATE = 16000
-PATH_TO_MODELS = Path('D:\\models\\whisper')
+PATH_TO_MODELS = Path(r'D:\models\whisper')
 MODEL_NAME = Path('ggml-medium.bin')
 
 
@@ -93,7 +93,19 @@ def add_logging(work_dir: Path):
                         format='%(asctime)s-%(levelname)s-%(message)s')
 
 
+def create_dirs_structure(work_dir: Path):
+    dirs = (work_dir / 'IN',
+            work_dir / 'OUT',
+            work_dir / 'tmp',
+            work_dir / 'logs',
+            work_dir / 'IN' / 'processed')
+    for dir in dirs:
+        if not dir.exists():
+            dir.mkdir(parents=True)
+
+
 if __name__ == "__main__":
     work_dir = Path.cwd()  # Path.cwd() - prod, Path.cwd().parent - pycharm
+    create_dirs_structure(work_dir=work_dir)
     add_logging(work_dir=work_dir)
     main(work_dir=work_dir)
